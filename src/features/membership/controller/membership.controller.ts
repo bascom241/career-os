@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { createReferral, getMembership, redeemReferral, reviewMembership, submitMembership, listMembershipApplications, getMembershipApplicationForReview } from "../service/membership.service.ts";
+import { getCandidateReferral, createReferral, getMembership, redeemReferral, reviewMembership, submitMembership, listMembershipApplications, getMembershipApplicationForReview } from "../service/membership.service.ts";
 
 export async function getApplication(_req: Request, res: Response, next: NextFunction) {
     try { res.json({ success: true, data: await getMembership(res.locals.user.id) }); } catch (error) { next(error); }
@@ -30,4 +30,8 @@ export async function getApplicationForReview(req: Request, res: Response, next:
         const application = await getMembershipApplicationForReview(String(req.params.id));
         res.json({ success: true, data: application });
     } catch (error) { next(error); }
+}
+
+export async function getMyReferral(_req: Request, res: Response, next: NextFunction) {
+    try { res.json({ success: true, data: await getCandidateReferral(res.locals.user.id) }); } catch (error) { next(error); }
 }

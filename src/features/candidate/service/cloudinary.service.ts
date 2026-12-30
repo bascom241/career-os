@@ -9,18 +9,28 @@ const configureCloudinary = () => {
         return;
     }
 
+
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME ?? process.env.cloud_name;
     const apiKey = process.env.CLOUDINARY_API_KEY ?? process.env.cloud_key;
     const apiSecret = process.env.CLOUDINARY_API_SECRET ?? process.env.cloud_secret;
-    if (!cloudName || !apiKey || !apiSecret) throw new AppError("Cloudinary is not configured", 503);
-    cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret, secure: true });
+
+    if (!cloudName || !apiKey || !apiSecret) 
+        throw new AppError("Cloudinary is not configured", 503);
+
+    cloudinary.config({ 
+         cloud_name: cloudName,
+         api_key: apiKey, 
+         api_secret: apiSecret, 
+         secure: true
+    });
 };
 
 export const uploadPrivateAsset = async (publicId: string, resourceType: AssetResourceType, buffer: Buffer) => {
     configureCloudinary();
     await new Promise<void>((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream({ public_id: publicId, resource_type: resourceType, type: "authenticated", overwrite: false }, (error, result) => {
-            if (error || !result) return reject(error ?? new Error("Cloudinary upload failed"));
+            if (error || !result) 
+                return reject(error ?? new Error("Cloudinary upload failed"));
             resolve();
         });
         stream.end(buffer);
@@ -29,7 +39,8 @@ export const uploadPrivateAsset = async (publicId: string, resourceType: AssetRe
 
 export const deletePrivateAsset = async (publicId: string, resourceType: AssetResourceType) => {
     configureCloudinary();
-    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type: "authenticated" });
+    const result = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType, type: "authenticated" });
+    if (result.result !== "ok" && result.result !== "not found") throw new AppError("Asset deletion failed", 503);
 };
 
 export const createAssetDownloadUrl = (publicId: string, resourceType: AssetResourceType, expiresIn: number) => {

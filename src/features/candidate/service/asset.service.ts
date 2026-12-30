@@ -22,6 +22,8 @@ export const uploadAsset = async (userId: string, kind: unknown, file?: Express.
         });
 
         const profileField = validated.kind === "photo" ? "photoAssetId" : "resumeAssetId";
+
+        // OCC to be implemnented
         await Candidate.findOneAndUpdate(
             { userId },
             { $set: { [profileField]: asset._id }, $inc: { version: 1 } },
@@ -44,4 +46,21 @@ export const getAssetDownload = async (userId: string, assetId: string) => {
     const expiresIn = 300;
     const url = createAssetDownloadUrl(asset.publicId, asset.resourceType, expiresIn);
     return { url, expiresIn };
+};
+
+
+export const deleteCandidateAsset = async (userId: string, assetId: string) => {
+    if (!mongoose.isValidObjectId(assetId)) throw new AppError("Asset not found", 404);
+    const asset = await Asset.findOne({ _id: assetId, userId });
+    if (!asset) throw new AppError("Asset not found", 404);
+    if (asset.resourceType !== "image" && asset.resourceType !== "raw") throw new AppError("Invalid asset resource type", 500);
+
+    await deletePrivateAsset(asset.publicId, asset.resourceType);
+    const profileField = asset.kind === "photo" ? "photoAssetId" : "resumeAssetId";
+    
+    await Candidate.findOneAndUpdate(
+        { userId, [profileField]: asset._id },
+        { $set: { [profileField]: null }, $inc: { version: 1 } }
+    );
+    await Asset.deleteOne({ _id: asset._id, userId });
 };

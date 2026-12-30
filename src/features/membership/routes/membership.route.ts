@@ -3,12 +3,13 @@ import { authenticate, requireRole } from "../../../middlewares/auth.middleware.
 import { validate } from "../../../middlewares/validate.middleware.ts";
 import { rateLimit } from "../../../middlewares/rate-limit.middleware.ts";
 import { referralSchema, reviewSchema } from "../schemas/membership.schema.ts";
-import { createCode, getApplication, getApplicationForReview, listApplications, redeemCode, reviewApplication, submitApplication } from "../controller/membership.controller.ts";
+import { getMyReferral, createCode, getApplication, getApplicationForReview, listApplications, redeemCode, reviewApplication, submitApplication } from "../controller/membership.controller.ts";
 
 export const membershipRouter = express.Router();
 membershipRouter.use(authenticate, requireRole("candidate"));
 membershipRouter.get("/me/membership-application", getApplication);
 membershipRouter.post("/me/membership-application", submitApplication);
+membershipRouter.get("/me/referrals", getMyReferral);
 membershipRouter.post("/me/referrals/redeem", rateLimit("referral", 10), validate(referralSchema), redeemCode);
 
 export const adminMembershipRouter = express.Router();

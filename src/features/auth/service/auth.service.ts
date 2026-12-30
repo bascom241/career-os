@@ -134,6 +134,7 @@ export const resetPassword = async ({ email, code, password }: ResetPasswordInpu
 
 export const resendVerification = async (email: string): Promise<void> => {
     const user = await User.findOne({ email });
+
     if (!user || user.isEmailVerified) return;
     const { token, expiresAt } = createVerificationToken();
     user.verificationToken = token;
@@ -142,3 +143,5 @@ export const resendVerification = async (email: string): Promise<void> => {
     const delivery = await sendTransactionalEmail({ toEmail: user.email, toName: user.fullName, emailSubject: "Verify your email", htmlContent: verifyEmailTemplate(user.fullName, token) });
     if (!delivery.success) console.error("Verification email delivery failed");
 };
+
+

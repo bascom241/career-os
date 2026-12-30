@@ -94,6 +94,8 @@ The checklist checks for a name, function, one specialization, three skills, one
 
 `GET /api/v1/candidates/me/assets/{id}/download` returns an owner-only, five-minute Cloudinary download URL. Do not log or publicly share the URL. Files are uploaded as authenticated Cloudinary assets. Configure either `CLOUDINARY_URL`, or `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`; the existing `cloud_name`, `cloud_key` and `cloud_secret` names are also supported. Set these in the deployed environment; do not commit values.
 
+`DELETE /api/v1/candidates/me/assets/{id}` deletes an owned photo or resume from Cloudinary and removes its asset record. If it is still the current profile asset, its reference is cleared and the profile version is incremented. The response includes `data` with the updated onboarding checklist and `profileCompletion`, including its `missing` fields. Removing a current resume adds `resume` to the completion missing list and removes its five points; photos are not currently included in completion scoring. A previously replaced asset does not clear the newer reference. Invalid, missing, and unowned IDs return 404. Cloudinary and database operations are not a single transaction. If deletion fails, inspect the profile and asset state before retrying; the asset record may already have been removed.
+
 Example using a cookie jar saved by your login request:
 
 ```bash
@@ -103,7 +105,7 @@ curl -b cookies.txt -X POST http://localhost:3000/api/v1/candidates/me/assets \
 
 The port is an example; use the port configured for your server. A successful upload returns `201` and `{ "success": true, "data": { "id": "...", "kind": "resume", "contentType": "application/pdf", "size": 12345 } }`. A download response is `{ "success": true, "data": { "url": "...", "expiresIn": 300 } }`. Signature checks are based on file contents; setting a MIME type alone is insufficient.
 
-The API checks file signatures and size but does not scan files for malware. Do not enable distribution of untrusted resumes to other users until a scanning workflow is in place. File replacement does not delete older uploaded assets; retention and deletion need implementation. Imports and text extraction are not implemented.
+The API checks file signatures and size but does not scan files for malware. Do not enable distribution of untrusted resumes to other users until a scanning workflow is in place. File replacement does not delete older uploaded assets automatically; use the deletion endpoint to remove them. A broader retention policy remains to be implemented. Imports and text extraction are not implemented.
 
 ## Membership
 
@@ -127,6 +129,18 @@ Before submitting, a status response is:
 ```
 
 Submitting returns `201` with a membership record whose status is `submitted` and source is `application`. Read the status endpoint again to see an admin decision. Current statuses are `submitted`, `accepted`, and `rejected`. The candidate status endpoint exposes the status, source and relevant dates, not the reviewer's identity.
+
+### Candidate invitations
+
+Accepted candidates can call `GET /api/v1/candidates/me/referrals` to get (or create) their reusable referral code. The response looks like:
+
+```json
+{ "success": true, "data": { "code": "3970F4B3", "maxUses": 5, "usedCount": 0, "remaining": 5 } }
+```
+
+Other candidates receive 403. Construct a share link on the frontend, for example `https://your-frontend.example/auth?ref=3970F4B3`. Preserve the `ref` value across registration, email verification and login, then send it to the existing redemption endpoint. A successful redemption consumes one invite and immediately accepts the recipient, including an applicant whose application was previously rejected. Self-referrals, already accepted members, and exhausted codes are rejected. Codes are case-sensitive. Copying a code or link does not consume an invite. There is no expiry or email-invitation endpoint yet.
+
+Provision unique indexes on candidate referral `ownerId` and `code`, and referral redemption `referredUserId`, in addition to the existing indexes. Redemption uses a transaction and requires a MongoDB replica set or sharded cluster. The repository contains a backend API only; the referral card, link handling and email-invite UI must be built in the frontend.
 
 `POST /api/v1/admin/referrals` creates a single-use referral code and returns it once. Protect the response. `POST /api/v1/candidates/me/referrals/redeem` accepts `{ "code": "..." }`; a valid unused code immediately accepts the candidate, including one with a pending or rejected application. Each code has no expiry until an expiry policy is chosen. Redemption uses a MongoDB transaction, so MongoDB must run as a replica set or sharded cluster with transaction support. Provision and verify unique indexes on membership `userId` and referral `codeHash` before serving traffic.
 

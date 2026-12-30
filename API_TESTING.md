@@ -178,6 +178,33 @@ No body. Replace `{id}` with the actual ID returned by the upload. Expected `200
 
 The real returned URL is temporary and accessible only to the owner through this endpoint. The example URL is not a real file.
 
+### Delete a photo: `DELETE {{baseUrl}}/api/v1/candidates/me/assets/{id}`
+
+Sign in as the candidate who uploaded the photo. Replace `{id}` with the photo ID returned by the upload; send no body. The same endpoint also accepts an owned resume ID. For example, deleting a photo from a fully complete profile returns:
+
+```json
+{
+  "success": true,
+  "message": "Asset deleted successfully",
+  "data": {
+    "currentStep": "visibility",
+    "membershipRequirementsStatus": "undecided",
+    "requirements": [
+      { "key": "firstName", "complete": true },
+      { "key": "function", "complete": true },
+      { "key": "specializations", "complete": true },
+      { "key": "skills", "complete": true },
+      { "key": "industries", "complete": true },
+      { "key": "locations", "complete": true }
+    ],
+    "missingRequirements": [],
+    "profileCompletion": { "percentage": 100, "missing": [], "nextAction": null }
+  }
+}
+```
+
+The completion values depend on the candidate's profile. A photo does not affect the completion score. If the deleted image was the current photo, `photoAssetId` becomes `null` and the profile version increases; fetch the profile again before saving it. Deleting a replaced photo does not clear its replacement. Invalid, missing, or another candidate's asset IDs return 404. Cloudinary and database updates are separate, so check the asset and profile state if a request fails.
+
 ## 4. Membership application and admin review
 
 ### Candidate: get status

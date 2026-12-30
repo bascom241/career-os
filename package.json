@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node --test src/features/candidate/tests/*.test.ts src/features/auth/tests/*.test.ts",
+    "test": "node --test src/features/candidate/tests/*.test.ts src/features/auth/tests/*.test.ts src/features/membership/tests/*.test.ts",
     "dev": "node --watch --watch-path=./src src/server.ts",
     "typecheck": "tsc",
     "start": "node src/server.ts"

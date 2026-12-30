@@ -18,3 +18,9 @@ export class InvalidCredentials extends AppError {
         
     }
 }
+
+export class ResourceNotExistError extends AppError  {
+    constructor(message = "resource does not exist") {
+        super(message, 400)
+    }
+}
